@@ -13,8 +13,10 @@ export interface Event {
   image: string;
   category?: string;
   ticket_price?: number;
+  goal_amount?: number;
+  progress_amount?: number;
+  progress_percentage?: number;
 }
-
 @Injectable({
   providedIn: 'root'
 })
