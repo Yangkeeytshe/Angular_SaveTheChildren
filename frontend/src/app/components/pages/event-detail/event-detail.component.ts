@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { EventService, Event } from '../../services/event.service';
+import { EventService, Event } from '../../../services/event.service';
 
 @Component({
   selector: 'app-event-detail',
@@ -78,5 +78,10 @@ export class EventDetailComponent implements OnInit {
   getProgressAmount(): string {
     if (!this.event) return '0.00';
     return parseFloat(this.event.progress_amount?.toString() || '0').toFixed(2);
+  }
+
+  getImageUrl(): string {
+    if (!this.event || !this.event.image) return 'assets/images/default-event.jpg';
+    return this.eventService.getImageUrl(this.event.image);
   }
 }

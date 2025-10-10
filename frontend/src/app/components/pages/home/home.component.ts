@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { EventService, Event } from '../../services/event.service';
+import { EventService, Event } from '../../../services/event.service';
 
 @Component({
   selector: 'app-home',
