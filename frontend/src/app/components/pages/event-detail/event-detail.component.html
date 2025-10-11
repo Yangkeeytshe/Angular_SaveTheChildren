@@ -1,0 +1,63 @@
+
+<main class="container">
+  <!-- Loading State -->
+  <div *ngIf="loading" class="loading">
+    <p>Loading event details...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !loading" class="alert">
+    {{ error }}
+  </div>
+
+  <!-- Event Details -->
+  <div *ngIf="event && !loading" id="event-details-container">
+    <!-- Event Image -->
+    <div class="event-image-container">
+      <img [src]="getImageUrl()" [alt]="event.name" class="event-image">
+    </div>
+
+    <h1>{{ event.name }}</h1>
+    
+    <p><strong>Location:</strong> {{ event.location }}</p>
+    <p><strong>Date:</strong> {{ event.date }}</p>
+    <p><strong>Time:</strong> {{ event.time }}</p>
+    <p><strong>Category:</strong> {{ event.category || 'General' }}</p>
+    <p><strong>Status:</strong> <span class="status-badge" [class.active]="event.status === 'active'">{{ event.status }}</span></p>
+    
+    <div class="description-section">
+      <strong>Description:</strong>
+      <p>{{ event.description }}</p>
+    </div>
+
+    <div class="pricing-section">
+      <p><strong>Ticket Price:</strong> <span class="price">${{ getTicketPrice() }}</span></p>
+    </div>
+
+    <div class="progress-section">
+      <h3>Fundraising Progress</h3>
+      <div class="progress-stats">
+        <div class="stat">
+          <span class="label">Goal:</span>
+          <span class="value">${{ getGoalAmount() }}</span>
+        </div>
+        <div class="stat">
+          <span class="label">Raised:</span>
+          <span class="value">${{ getProgressAmount() }}</span>
+        </div>
+        <div class="stat">
+          <span class="label">Progress:</span>
+          <span class="value">{{ getProgressPercentage().toFixed(2) }}%</span>
+        </div>
+      </div>
+      
+      <div class="progress-container">
+        <div class="progress-bar" [style.width.%]="getProgressPercentage()">
+          {{ getProgressPercentage().toFixed(2) }}%
+        </div>
+      </div>
+    </div>
+
+    <button (click)="goBack()" class="btn-back">← Back to Events</button>
+  </div>
+</main>

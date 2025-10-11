@@ -1,0 +1,216 @@
+<div class="dashboard-container">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <h1>🎉 Welcome, {{ adminName }}!</h1>
+    <p>Admin Dashboard</p>
+    <button (click)="logout()" class="btn-logout">
+      <i class="fa fa-sign-out"></i> Logout
+    </button>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="actions">
+    <button (click)="viewRegistrations()" class="btn-primary">
+      <i class="fa fa-users"></i> View Registrations
+    </button>
+    <button (click)="viewEvents()" class="btn-primary">
+      <i class="fa fa-calendar"></i> View Events
+    </button>
+    <button (click)="showCreateForm()" class="btn-success">
+      <i class="fa fa-plus"></i> Create Event
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading">
+    <i class="fa fa-spinner fa-spin"></i> Loading...
+  </div>
+
+  <!-- Registrations Table -->
+  <div *ngIf="showRegistrations && !loading" class="data-section">
+    <h2><i class="fa fa-users"></i> All Registrations ({{ registrations.length }})</h2>
+    
+    <div *ngIf="registrations.length === 0" class="no-data">
+      No registrations found
+    </div>
+
+    <div *ngIf="registrations.length > 0" class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Event</th>
+            <th>Ticket Price</th>
+            <th>Donation</th>
+            <th>Total</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let reg of registrations">
+            <td>{{ reg.id }}</td>
+            <td>{{ reg.name }}</td>
+            <td>{{ reg.email }}</td>
+            <td>{{ reg.event_name }}</td>
+            <td>${{ reg.ticket_price.toFixed(2) }}</td>
+            <td>${{ reg.donation.toFixed(2) }}</td>
+            <td><strong>${{ reg.total_amount.toFixed(2) }}</strong></td>
+            <td>{{ reg.created_at | date:'short' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Events Table -->
+  <div *ngIf="showEvents && !loading" class="data-section">
+    <h2><i class="fa fa-calendar"></i> All Events ({{ events.length }})</h2>
+    
+    <div *ngIf="events.length === 0" class="no-data">
+      No events found
+    </div>
+
+    <div *ngIf="events.length > 0" class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Event Name</th>
+            <th>Location</th>
+            <th>Date</th>
+            <th>Ticket Price</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let event of events">
+            <td>{{ event.id }}</td>
+            <td>{{ event.name }}</td>
+            <td>{{ event.location }}</td>
+            <td>{{ event.date | date:'mediumDate' }}</td>
+            <td>${{ event.ticket_price.toFixed(2) }}</td>
+            <td>
+              <span class="badge" [ngClass]="event.status">
+                {{ event.status }}
+              </span>
+            </td>
+            <td>
+              <button (click)="showEditForm(event)" class="btn-edit">
+                <i class="fa fa-edit"></i> Edit
+              </button>
+              <button (click)="deleteEvent(event.id)" class="btn-delete">
+                <i class="fa fa-trash"></i> Delete
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Event Form (Create/Edit) -->
+  <div *ngIf="showEventForm" class="data-section">
+    <h2>
+      <i class="fa" [ngClass]="isEditMode ? 'fa-edit' : 'fa-plus'"></i>
+      {{ isEditMode ? 'Edit Event' : 'Create New Event' }}
+    </h2>
+    
+    <form class="event-form" (ngSubmit)="saveEvent()">
+      <div class="form-group">
+        <label for="name">Event Name *</label>
+        <input 
+          type="text" 
+          id="name" 
+          [(ngModel)]="eventForm.name" 
+          name="name"
+          required
+          placeholder="Enter event name"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="location">Location *</label>
+        <input 
+          type="text" 
+          id="location" 
+          [(ngModel)]="eventForm.location" 
+          name="location"
+          required
+          placeholder="Enter location"
+        >
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="date">Date *</label>
+          <input 
+            type="date" 
+            id="date" 
+            [(ngModel)]="eventForm.date" 
+            name="date"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="time">Time</label>
+          <input 
+            type="time" 
+            id="time" 
+            [(ngModel)]="eventForm.time" 
+            name="time"
+            placeholder="HH:MM"
+          >
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="ticket_price">Ticket Price *</label>
+        <input 
+          type="number" 
+          id="ticket_price" 
+          [(ngModel)]="eventForm.ticket_price" 
+          name="ticket_price"
+          min="0"
+          step="0.01"
+          required
+          placeholder="0.00"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea 
+          id="description" 
+          [(ngModel)]="eventForm.description" 
+          name="description"
+          rows="4"
+          placeholder="Enter event description"
+        ></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="image">Event Image</label>
+        <input 
+          type="file" 
+          id="image" 
+          (change)="onFileSelected($event)"
+          accept="image/*"
+        >
+        <small>Leave empty to keep existing image (for edit) or use default (for new)</small>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-success">
+          <i class="fa fa-save"></i> {{ isEditMode ? 'Update Event' : 'Create Event' }}
+        </button>
+        <button type="button" (click)="cancelEdit()" class="btn-secondary">
+          <i class="fa fa-times"></i> Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

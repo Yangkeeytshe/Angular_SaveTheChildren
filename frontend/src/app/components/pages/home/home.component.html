@@ -1,0 +1,33 @@
+<div class="hero">
+  <img src="assets/savethechildren2.png" alt="Save The Children">
+  <h1>Protect Children, Change Lives</h1>
+  <p>Join us to support education, health, and safety for children worldwide.</p>
+</div>
+
+<section id="upcoming-events">
+  <h2>Available & Upcoming Events</h2>
+  
+  <div *ngIf="loading" class="loading">
+    <i class="fa fa-spinner fa-spin"></i> Loading events...
+  </div>
+  
+  <div *ngIf="error" class="error">
+    {{ error }}
+  </div>
+  
+  <div id="eventsContainer" *ngIf="!loading && !error">
+    <div class="event" *ngFor="let event of events" [attr.data-id]="event.id">
+      <img 
+        [src]="getImageUrl(event.image)" 
+        [alt]="event.name" 
+        (click)="goToEvent(event.id)"
+        style="cursor: pointer;">
+      <h2 (click)="goToEvent(event.id)" style="cursor: pointer;">{{ event.name }}</h2>
+      <p><strong>Location:</strong> <span class="location">{{ event.location }}</span></p>
+      <p><strong>Date:</strong> <span class="date">{{ event.date }}</span></p>
+      <p><strong>Time:</strong> <span class="time">{{ event.time }}</span></p>
+      <p><strong>Description:</strong> <span class="description">{{ event.description }}</span></p>
+      <p><strong>Status:</strong> <span class="status-text">{{ event.status }}</span></p>
+    </div>
+  </div>
+</section>
