@@ -7,9 +7,7 @@
       <i class="fa fa-sign-out"></i> Logout
     </button>
   </div>
-
-  <!-- Action Buttons -->
-  <div class="actions">
+<div class="actions">
     <button (click)="viewRegistrations()" class="btn-primary">
       <i class="fa fa-users"></i> View Registrations
     </button>
@@ -21,12 +19,11 @@
     </button>
   </div>
 
-  <!-- Loading -->
   <div *ngIf="loading" class="loading">
     <i class="fa fa-spinner fa-spin"></i> Loading...
   </div>
 
-  <!-- Registrations Table -->
+  <!-- ✅ FIXED: Registrations Table -->
   <div *ngIf="showRegistrations && !loading" class="data-section">
     <h2><i class="fa fa-users"></i> All Registrations ({{ registrations.length }})</h2>
     
@@ -54,10 +51,9 @@
             <td>{{ reg.name }}</td>
             <td>{{ reg.email }}</td>
             <td>{{ reg.event_name }}</td>
-            <td>${{ reg.ticket_price.toFixed(2) }}</td>
-            <td>${{ reg.donation.toFixed(2) }}</td>
-            <td><strong>${{ reg.total_amount.toFixed(2) }}</strong></td>
-            <td>{{ reg.created_at | date:'short' }}</td>
+            <td>${{ reg.ticket_price }}</td>
+            <td>${{ reg.donation }}</td>
+            <td><strong>${{ reg.total_amount }}</strong></td>
           </tr>
         </tbody>
       </table>

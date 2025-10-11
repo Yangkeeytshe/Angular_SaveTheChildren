@@ -48,13 +48,12 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   logout(): void {
-    // Clear token with the key your guard expects
     localStorage.removeItem('adminToken');
     localStorage.removeItem('admin');
-    // Navigate to login (matches your guard's redirect path)
     this.router.navigate(['/admin-login']);
   }
 
+  // ✅ FIXED: Registration loader
   viewRegistrations(): void {
     this.loading = true;
     this.showRegistrations = true;
@@ -63,14 +62,14 @@ export class AdminDashboardComponent implements OnInit {
 
     this.adminService.getRegistrations().subscribe({
       next: (data: Registration[]) => {
-        this.registrations = data;
+        console.log('✅ Loaded registrations:', data);
+        this.registrations = data || [];
         this.loading = false;
-        console.log('✅ Loaded registrations:', data.length);
       },
       error: (err: any) => {
         console.error('❌ Error loading registrations:', err);
         this.loading = false;
-        alert('Failed to load registrations');
+        alert('Failed to load registrations.');
       }
     });
   }
@@ -85,7 +84,6 @@ export class AdminDashboardComponent implements OnInit {
       next: (data: Event[]) => {
         this.events = data;
         this.loading = false;
-        console.log('✅ Loaded events:', data.length);
       },
       error: (err: any) => {
         console.error('❌ Error loading events:', err);
@@ -140,11 +138,6 @@ export class AdminDashboardComponent implements OnInit {
     if (file) {
       this.selectedFile = file;
       console.log('📎 File selected:', file.name);
-      console.log('📊 File details:', {
-        name: file.name,
-        size: file.size,
-        type: file.type
-      });
     }
   }
 
@@ -154,10 +147,6 @@ export class AdminDashboardComponent implements OnInit {
       return;
     }
 
-    console.log('💾 Preparing to save event...');
-    console.log('📝 Form data:', this.eventForm);
-    console.log('🖼️ Selected file:', this.selectedFile);
-
     const formData = new FormData();
     formData.append('name', this.eventForm.name);
     formData.append('location', this.eventForm.location);
@@ -165,41 +154,28 @@ export class AdminDashboardComponent implements OnInit {
     formData.append('time', this.eventForm.time);
     formData.append('description', this.eventForm.description);
     formData.append('ticket_price', this.eventForm.ticket_price.toString());
-    
+
     if (this.selectedFile) {
       formData.append('image', this.selectedFile, this.selectedFile.name);
-      console.log('✅ Image added to FormData:', this.selectedFile.name);
-    } else {
-      console.log('ℹ️ No image selected');
     }
 
     if (this.isEditMode && this.eventForm.id) {
-      // Update existing event
-      console.log('📝 Updating event ID:', this.eventForm.id);
       this.adminService.updateEvent(this.eventForm.id, formData).subscribe({
         next: (response: any) => {
-          console.log('✅ Event updated:', response);
           alert('Event updated successfully!');
           this.viewEvents();
         },
         error: (err: any) => {
-          console.error('❌ Error updating event:', err);
-          console.error('Error details:', err.error);
           alert('Failed to update event: ' + (err.error?.error || err.message));
         }
       });
     } else {
-      // Create new event
-      console.log('➕ Creating new event');
       this.adminService.createEvent(formData).subscribe({
         next: (response: any) => {
-          console.log('✅ Event created:', response);
           alert('Event created successfully!');
           this.viewEvents();
         },
         error: (err: any) => {
-          console.error('❌ Error creating event:', err);
-          console.error('Error details:', err.error);
           alert('Failed to create event: ' + (err.error?.error || err.message));
         }
       });
@@ -207,20 +183,14 @@ export class AdminDashboardComponent implements OnInit {
   }
 
   deleteEvent(id: number): void {
-    if (!confirm('Are you sure you want to delete this event?')) {
-      return;
-    }
+    if (!confirm('Are you sure you want to delete this event?')) return;
 
-    console.log('🗑️ Deleting event ID:', id);
     this.adminService.deleteEvent(id).subscribe({
-      next: (response: any) => {
-        console.log('✅ Event deleted:', response);
+      next: () => {
         alert('Event deleted successfully!');
         this.viewEvents();
       },
       error: (err: any) => {
-        console.error('❌ Error deleting event:', err);
-        console.error('Error details:', err.error);
         alert('Failed to delete event: ' + (err.error?.error || err.message));
       }
     });

@@ -28,7 +28,6 @@ export interface Registration {
   ticket_price: number;
   donation: number;
   total_amount: number;
-  created_at: string;
 }
 
 export interface Event {
@@ -39,7 +38,7 @@ export interface Event {
   time: string;
   description: string;
   status: string;
-  image: string;  // Already includes full URL from backend
+  image: string;
   category: string;
   ticket_price: number;
 }
@@ -85,7 +84,6 @@ export class AdminService {
     return this.http.get<Event[]>('http://localhost:3000/api/events').pipe(
       map(events => {
         console.log('✅ Received events:', events.length);
-        // Image URLs are already complete from backend, no need to modify
         events.forEach(event => {
           console.log(`📸 Event ${event.id}: ${event.image}`);
         });
