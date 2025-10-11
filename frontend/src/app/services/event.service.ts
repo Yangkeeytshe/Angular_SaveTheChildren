@@ -12,17 +12,31 @@ export interface Event {
   status: string;
   image: string;
   category?: string;
-  ticket_price?: number;
+  ticket_price: number;
   goal_amount?: number;
   progress_amount?: number;
   progress_percentage?: number;
 }
+
+export interface RegistrationData {
+  name: string;
+  email: string;
+  event_id: number | null;
+  donation: number;
+}
+
+export interface RegistrationResponse {
+  message: string;
+  registration_id?: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
 export class EventService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:3000/api/events';
+  private baseUrl = 'http://localhost:3000';
+  private apiUrl = `${this.baseUrl}/api/events`;
 
   getEvents(): Observable<Event[]> {
     console.log('🌐 EventService: Calling API:', this.apiUrl);
@@ -34,10 +48,22 @@ export class EventService {
   }
 
   getEventById(id: number): Observable<Event> {
-    return this.http.get<Event>(`http://localhost:3000/api/events/${id}`);
+    console.log('🔍 EventService: Getting event by ID:', id);
+    return this.http.get<Event>(`${this.apiUrl}/${id}`);
+  }
+
+  registerForEvent(data: RegistrationData): Observable<RegistrationResponse> {
+    console.log('📝 EventService: Registering for event:', data);
+    return this.http.post<RegistrationResponse>(`${this.baseUrl}/api/register`, data);
   }
 
   getImageUrl(imagePath: string): string {
-    return `http://localhost:3000${imagePath}`;
+    // If imagePath already includes full URL, return as is
+    if (imagePath.startsWith('http')) {
+      return imagePath;
+    }
+    // If imagePath starts with /, remove it to avoid double slashes
+    const path = imagePath.startsWith('/') ? imagePath.slice(1) : imagePath;
+    return `${this.baseUrl}/${path}`;
   }
 }

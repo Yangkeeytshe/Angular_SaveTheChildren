@@ -11,14 +11,8 @@
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
       <i class="fa fa-home"></i> Home
     </a>
-    <a href="#" (click)="$event.preventDefault()">
-      <i class="fa fa-file-text"></i> Events
-    </a>
-    <a href="#" (click)="$event.preventDefault()">
-      <i class="fa fa-search"></i> Search
-    </a>
-    <a href="#" (click)="$event.preventDefault()">
-      <i class="fa fa-user-shield"></i> Admin
-    </a>
+     <a routerLink="/register">Register</a>
+     <a routerLink="/search">Search</a>
+     <a routerLink="/admin-login">Admin</a>
   </nav>
 </header>

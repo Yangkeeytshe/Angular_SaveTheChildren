@@ -1,112 +1,132 @@
 const express = require("express");
-const mysql = require("mysql");
 const cors = require("cors");
 const path = require("path");
+const mysql = require("mysql2");
 
 const app = express();
 
-// CORS configuration for Angular
+// ==================================================
+// STEP 1: Create database connection
+// ==================================================
+const db = mysql.createConnection({
+  host: 'localhost',
+  user: 'root',
+  password: '',
+  database: 'charityevents_db'
+});
+
+db.connect((err) => {
+  if (err) {
+    console.error('❌ Database connection failed:', err);
+    process.exit(1);
+  }
+  console.log('✅ Connected to MySQL database');
+});
+
+// ==================================================
+// STEP 2: Set database in app (BEFORE loading routes!)
+// ==================================================
+app.set('db', db);
+
+// ==================================================
+// STEP 3: Configure middleware
+// ==================================================
 app.use(cors({
   origin: 'http://localhost:4200',
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Serve static files (images)
+// ==================================================
+// CRITICAL: Static files MUST come BEFORE routes!
+// ==================================================
 app.use('/images', express.static(path.join(__dirname, 'images')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// MySQL connection
-const db = mysql.createConnection({
-  host: "localhost",
-  user: "root",
-  password: "",
-  database: "charityevents_db"
-});
+console.log('📁 Serving static files from:');
+console.log('   /images  →', path.join(__dirname, 'images'));
+console.log('   /uploads →', path.join(__dirname, 'uploads'));
 
-db.connect(err => {
-  if (err) {
-    console.error("MySQL connection error:", err);
-    return;
-  }
-  console.log("Connected to MySQL database");
-});
+// ==================================================
+// STEP 4: Load routes AFTER everything is set up
+// ==================================================
+const adminRoutes = require("./routes/adminRoutes");
+const publicRoutes = require("./routes/publicRoutes");
 
-// Helper function to calculate event status based on date
-function calculateStatus(eventDate) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  
-  const event = new Date(eventDate);
-  event.setHours(0, 0, 0, 0);
-  
-  if (event < today) {
-    return 'completed';
-  } else if (event.getTime() === today.getTime()) {
-    return 'active';
-  } else {
-    return 'upcoming';
-  }
-}
+// ==================================================
+// STEP 5: Use routes
+// ==================================================
+app.use("/api/admin", adminRoutes);
+app.use("/api", publicRoutes);
 
-// GET all events with auto-calculated status
-app.get("/api/events", (req, res) => {
-  console.log("📥 GET /api/events - Fetching all events");
-  
-  db.query("SELECT * FROM events", (err, results) => {
-    if (err) {
-      console.error("❌ Database error:", err);
-      return res.status(500).json({ error: err.message });
-    }
-    
-    // Calculate status for each event
-    const eventsWithStatus = results.map(event => ({
-      ...event,
-      status: calculateStatus(event.date)
-    }));
-    
-    console.log(`✅ Returning ${eventsWithStatus.length} events`);
-    res.json(eventsWithStatus);
-  });
-});
-
-// GET event by ID
-app.get("/api/events/:id", (req, res) => {
-  const { id } = req.params;
-  console.log(`📥 GET /api/events/${id} - Fetching single event`);
-  
-  db.query("SELECT * FROM events WHERE id = ?", [id], (err, results) => {
-    if (err) {
-      console.error("❌ Database error:", err);
-      return res.status(500).json({ error: err.message });
-    }
-    
-    if (results.length === 0) {
-      console.log(`⚠️ Event ${id} not found`);
-      return res.status(404).json({ error: "Event not found" });
-    }
-    
-    const event = {
-      ...results[0],
-      status: calculateStatus(results[0].date)
-    };
-    
-    console.log(`✅ Returning event: ${event.name}`);
-    res.json(event);
-  });
-});
-
-// Test endpoint
+// Test route
 app.get("/api/test", (req, res) => {
-  res.json({ message: "Backend is working!", timestamp: new Date() });
+  const testDb = req.app.get('db');
+  if (!testDb) {
+    return res.status(500).json({ error: 'Database not available' });
+  }
+  
+  res.json({ 
+    message: "Backend is working!", 
+    timestamp: new Date(),
+    database: 'connected',
+    staticPaths: {
+      images: path.join(__dirname, 'images'),
+      uploads: path.join(__dirname, 'uploads')
+    }
+  });
 });
 
+// 404 handler for debugging
+app.use((req, res, next) => {
+  console.log('❓ 404 Not Found:', req.method, req.path);
+  res.status(404).json({ 
+    error: 'Not Found',
+    path: req.path,
+    method: req.method
+  });
+});
+
+// Error handling
+app.use((err, req, res, next) => {
+  console.error('❌ Server Error:', err);
+  res.status(500).json({ 
+    error: 'Internal server error',
+    message: err.message 
+  });
+});
+
+// ==================================================
+// STEP 6: Start server
+// ==================================================
 const PORT = 3000;
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-  console.log(`📊 API endpoint: http://localhost:${PORT}/api/events`);
-  console.log(`🧪 Test endpoint: http://localhost:${PORT}/api/test`);
+  console.log('='.repeat(50));
+  console.log(`✅ Server running on http://localhost:${PORT}`);
+  console.log(`📊 Database: ${db ? 'Connected' : 'NOT connected'}`);
+  console.log('='.repeat(50));
+  console.log('📡 Available endpoints:');
+  console.log('   GET  /api/test');
+  console.log('   GET  /api/events');
+  console.log('   GET  /api/events/:id');
+  console.log('   POST /api/register');
+  console.log('   POST /api/admin/login');
+  console.log('   GET  /api/admin/registrations');
+  console.log('   POST /api/admin/events');
+  console.log('   PUT  /api/admin/events/:id');
+  console.log('   DELETE /api/admin/events/:id');
+  console.log('='.repeat(50));
+});
+
+// Graceful shutdown
+process.on('SIGINT', () => {
+  console.log('\n🛑 Shutting down...');
+  db.end(() => {
+    console.log('✅ Database closed');
+    process.exit(0);
+  });
 });
