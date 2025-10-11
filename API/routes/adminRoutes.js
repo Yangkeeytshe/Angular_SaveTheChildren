@@ -2,23 +2,20 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const { checkToken, SECRET_KEY } = require('../config/auth.config');
-const { upload, deleteOldImage } = require('../config/upload.config');
-
-// Middleware to ensure database is available
-const ensureDb = (req, res, next) => {
-  if (!req.app.get('db')) {
-    console.error('❌ Database not available in middleware');
-    return res.status(500).json({ error: "Database not available" });
-  }
-  next();
-};
+const { checkToken, SECRET_KEY } = require('../auth.config');
+const { upload, deleteOldImage } = require('../upload.config');
 
 // Login route
-router.post("/login", ensureDb, (req, res) => {
+router.post("/login", (req, res) => {
   const db = req.app.get('db');
-  const { email, password } = req.body;
   
+  console.log('🔍 Login route - db available:', !!db);
+  
+  if (!db) {
+    return res.status(500).json({ success: false, error: "Database not available" });
+  }
+  
+  const { email, password } = req.body;
   console.log("🔐 Login attempt:", email);
   
   db.query("SELECT * FROM admins WHERE LOWER(email) = LOWER(?)", [email], (err, results) => {
@@ -63,20 +60,27 @@ router.post("/login", ensureDb, (req, res) => {
 });
 
 // Get registrations
-router.get("/registrations", checkToken, ensureDb, (req, res) => {
+router.get("/registrations", checkToken, (req, res) => {
   const db = req.app.get('db');
+  
+  console.log('🔍 Registrations route - db available:', !!db);
+  
+  if (!db) {
+    console.error('❌ Database not available!');
+    return res.status(500).json({ error: "Database not available" });
+  }
   
   console.log("📋 Admin viewing registrations");
   
-  const query = `SELECT r.*, e.name as event_name 
+  const query = `SELECT r.id, r.name, r.email, r.event_id, r.ticket_price, r.donation, r.total_amount, e.name as event_name 
                  FROM registrations r 
                  LEFT JOIN events e ON r.event_id = e.id 
-                 ORDER BY r.created_at DESC`;
+                 ORDER BY r.id DESC`;
   
   db.query(query, (err, results) => {
     if (err) {
       console.error("❌ Database error:", err);
-      return res.status(500).json({ error: "Database error" });
+      return res.status(500).json({ error: "Database error", details: err.message });
     }
     console.log(`✅ Returning ${results.length} registrations`);
     res.json(results);
@@ -87,7 +91,6 @@ router.get("/registrations", checkToken, ensureDb, (req, res) => {
 router.post("/events", checkToken, upload.single('image'), (req, res) => {
   const db = req.app.get('db');
   
-  console.log('🔍 Create event - req.app exists:', !!req.app);
   console.log('🔍 Create event - db available:', !!db);
   
   if (!db) {
@@ -144,7 +147,6 @@ router.post("/events", checkToken, upload.single('image'), (req, res) => {
 router.put("/events/:id", checkToken, upload.single('image'), (req, res) => {
   const db = req.app.get('db');
   
-  console.log('🔍 Update event - req.app exists:', !!req.app);
   console.log('🔍 Update event - db available:', !!db);
   
   if (!db) {
@@ -223,10 +225,17 @@ router.put("/events/:id", checkToken, upload.single('image'), (req, res) => {
 });
 
 // Delete event
-router.delete("/events/:id", checkToken, ensureDb, (req, res) => {
+router.delete("/events/:id", checkToken, (req, res) => {
   const db = req.app.get('db');
-  const { id } = req.params;
   
+  console.log('🔍 Delete event route - db available:', !!db);
+  
+  if (!db) {
+    console.error('❌ Database not available!');
+    return res.status(500).json({ error: "Database not available" });
+  }
+  
+  const { id } = req.params;
   console.log(`🗑️ Deleting event ${id}`);
   
   db.query("SELECT image FROM events WHERE id = ?", [id], (err, results) => {
