@@ -23,6 +23,7 @@ export interface RegistrationData {
   email: string;
   event_id: number | null;
   donation: number;
+  ticket_price: number;
 }
 
 export interface RegistrationResponse {
