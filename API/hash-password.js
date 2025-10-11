@@ -1,6 +1,6 @@
 const bcrypt = require('bcrypt');
 
-const password = 'admin123';  // Change this to your password
+const password = 'admin123';  
 //Hashed Password: $2b$10$gvRoWyPvbhwcoSLaIbIc0e7j/moJnSJ.dHpL63tn2N65p.yAlvKX2
 
 bcrypt.hash(password, 10).then(hash => {
