@@ -156,6 +156,59 @@ router.get('/categories', async (req, res) => {
   }
 });
 
+// ===== CLIENT-SIDE REGISTRATION ENDPOINTS =====
+
+// Create new registration (for public registration)
+router.post('/registrations', async (req, res) => {
+  try {
+    const { event_id, user_name, user_email, user_phone, tickets_purchased, registration_date } = req.body;
+    
+    // Validate required fields
+    if (!event_id || !user_name || !user_email || !tickets_purchased) {
+      return res.status(400).json({ error: 'Missing required fields: event_id, user_name, user_email, tickets_purchased' });
+    }
+    
+    // Check if event exists and is available
+    const [event] = await db.query('SELECT id FROM events WHERE id = ? AND status != "suspended"', [event_id]);
+    if (event.length === 0) {
+      return res.status(404).json({ error: 'Event not found or not available for registration' });
+    }
+
+    // Validate phone number format (optional field)
+    if (user_phone) {
+      const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+      if (!phoneRegex.test(user_phone.replace(/[\s\-\(\)]/g, ''))) {
+        return res.status(400).json({ error: 'Invalid phone number format' });
+      }
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(user_email)) {
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
+
+    // Validate ticket count
+    if (isNaN(parseInt(tickets_purchased)) || parseInt(tickets_purchased) < 1) {
+      return res.status(400).json({ error: 'Tickets purchased must be a positive number' });
+    }
+    
+    // Create registration
+    const [result] = await db.query(
+      `INSERT INTO registrations (event_id, user_name, user_email, user_phone, tickets_purchased, registration_date) 
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [event_id, user_name, user_email, user_phone || null, tickets_purchased, formatDateForMySQL(registration_date)]
+    );
+    
+    res.status(201).json({ 
+      message: 'Registration created successfully', 
+      registrationId: result.insertId 
+    });
+  } catch (error) {
+    console.error('Error creating registration:', error);
+    res.status(500).json({ error: 'Failed to create registration' });
+  }
+});
 
 
 module.exports = router;
