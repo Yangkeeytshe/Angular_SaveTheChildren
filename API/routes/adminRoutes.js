@@ -274,8 +274,37 @@ router.delete('/events/:id', async (req, res) => {
   }
 });
 
+// ===== ADMIN REGISTRATION MANAGEMENT =====
 
+// Get all registrations for admin
+router.get('/registrations', async (req, res) => {
+  try {
+    const { event_id, status } = req.query;
+    let query = `SELECT r.*, r.user_phone, e.name as event_name, e.date as event_date, e.location as event_location
+                 FROM registrations r 
+                 LEFT JOIN events e ON r.event_id = e.id 
+                 WHERE 1=1`;
+    const params = [];
 
+    if (event_id) {
+      query += ' AND r.event_id = ?';
+      params.push(event_id);
+    }
+
+    if (status) {
+      query += ' AND e.status = ?';
+      params.push(status);
+    }
+
+    query += ' ORDER BY r.registration_date DESC';
+
+    const [rows] = await db.query(query, params);
+    res.json(rows);
+  } catch (error) {
+    console.error('Error fetching admin registrations:', error);
+    res.status(500).json({ error: 'Failed to fetch registrations' });
+  }
+});
 
 
 
