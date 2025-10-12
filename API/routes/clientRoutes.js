@@ -110,6 +110,41 @@ router.get('/events/:id', async (req, res) => {
   }
 });
 
+// Search events (for public searching)
+router.get('/search', async (req, res) => {
+  try {
+    const { location, category, status } = req.query;
+    let query = `SELECT e.*, c.name as category
+                 FROM events e 
+                 LEFT JOIN categories c ON e.category_id = c.id 
+                 WHERE e.status != 'suspended'`;
+    let params = [];
+
+    if (location) {
+      query += ' AND e.location LIKE ?';
+      params.push(`%${location}%`);
+    }
+
+    if (category) {
+      query += ' AND c.name = ?';
+      params.push(category);
+    }
+    
+    if (status) {
+      query += ' AND e.status = ?';
+      params.push(status);
+    }
+
+    query += ' ORDER BY e.date ASC, e.time ASC';
+
+    const [rows] = await db.query(query, params);
+    res.json(rows);
+  } catch (error) {
+    console.error('Error searching events:', error);
+    res.status(500).json({ error: 'Failed to search events' });
+  }
+});
+
 
 
 
