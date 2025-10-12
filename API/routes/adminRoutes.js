@@ -485,7 +485,45 @@ router.put('/categories/:id', async (req, res) => {
   }
 });
 
-
+// Delete category (check if used by events)
+router.delete('/categories/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // Check if category exists
+    const [existingCategory] = await db.query('SELECT id, name FROM categories WHERE id = ?', [id]);
+    if (existingCategory.length === 0) {
+      return res.status(404).json({ error: 'Category not found' });
+    }
+    
+    // Check if category is used by any events
+    const [eventsUsingCategory] = await db.query('SELECT COUNT(*) as count FROM events WHERE category_id = ?', [id]);
+    const eventCount = eventsUsingCategory[0].count;
+    
+    if (eventCount > 0) {
+      return res.status(400).json({ 
+        error: 'Cannot delete category that is used by events',
+        message: `This category is used by ${eventCount} event(s). Please reassign or delete those events first.`,
+        eventsCount: eventCount,
+        categoryName: existingCategory[0].name
+      });
+    }
+    
+    // Delete category
+    await db.query('DELETE FROM categories WHERE id = ?', [id]);
+    
+    res.json({ 
+      message: 'Category deleted successfully',
+      deletedCategory: {
+        id: parseInt(id),
+        name: existingCategory[0].name
+      }
+    });
+  } catch (error) {
+    console.error('Error deleting category:', error);
+    res.status(500).json({ error: 'Failed to delete category' });
+  }
+});
 
 
 
