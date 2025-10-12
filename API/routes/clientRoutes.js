@@ -210,5 +210,30 @@ router.post('/registrations', async (req, res) => {
   }
 });
 
+// Get all registrations for an event (for public viewing - limited info)
+router.get('/events/:id/registrations', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // Check if event exists
+    const [event] = await db.query('SELECT id FROM events WHERE id = ? AND status != "suspended"', [id]);
+    if (event.length === 0) {
+      return res.status(404).json({ error: 'Event not found' });
+    }
+    
+    const [rows] = await db.query(
+      `SELECT r.id as registration_id, r.user_name, r.registration_date, r.tickets_purchased
+       FROM registrations r 
+       WHERE r.event_id = ? 
+       ORDER BY r.registration_date DESC`, 
+      [id]
+    );
+    
+    res.json(rows);
+  } catch (error) {
+    console.error('Error fetching registrations:', error);
+    res.status(500).json({ error: 'Failed to fetch registrations' });
+  }
+});
 
 module.exports = router;
