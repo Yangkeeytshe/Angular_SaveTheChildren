@@ -525,6 +525,55 @@ router.delete('/categories/:id', async (req, res) => {
   }
 });
 
+// ===== ADMIN DASHBOARD STATISTICS =====
 
+// Get admin dashboard statistics
+router.get('/dashboard/stats', async (req, res) => {
+  try {
+    // Get total events count
+    const [totalEvents] = await db.query('SELECT COUNT(*) as count FROM events');
+    
+    // Get active events count
+    const [activeEvents] = await db.query('SELECT COUNT(*) as count FROM events WHERE status = "active"');
+    
+    // Get total registrations count
+    const [totalRegistrations] = await db.query('SELECT COUNT(*) as count FROM registrations');
+    
+    // Get total revenue (sum of all ticket sales)
+    const [totalRevenue] = await db.query(`
+      SELECT SUM(r.tickets_purchased * e.ticket_price) as total 
+      FROM registrations r 
+      JOIN events e ON r.event_id = e.id
+    `);
+    
+    // Get events by status
+    const [eventsByStatus] = await db.query(`
+      SELECT status, COUNT(*) as count 
+      FROM events 
+      GROUP BY status
+    `);
+    
+    // Get recent registrations (last 10)
+    const [recentRegistrations] = await db.query(`
+      SELECT r.*, r.user_phone, e.name as event_name 
+      FROM registrations r 
+      JOIN events e ON r.event_id = e.id 
+      ORDER BY r.registration_date DESC 
+      LIMIT 10
+    `);
+    
+    res.json({
+      totalEvents: totalEvents[0].count,
+      activeEvents: activeEvents[0].count,
+      totalRegistrations: totalRegistrations[0].count,
+      totalRevenue: totalRevenue[0].total || 0,
+      eventsByStatus,
+      recentRegistrations
+    });
+  } catch (error) {
+    console.error('Error fetching dashboard stats:', error);
+    res.status(500).json({ error: 'Failed to fetch dashboard statistics' });
+  }
+});
 
 module.exports = router;
