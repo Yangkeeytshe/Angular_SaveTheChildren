@@ -421,7 +421,35 @@ router.get('/categories', async (req, res) => {
   }
 });
 
+// Create new category
+router.post('/categories', async (req, res) => {
+  try {
+    const { name, description } = req.body;
+    
+    if (!name) {
+      return res.status(400).json({ error: 'Category name is required' });
+    }
 
+    // Check if category already exists
+    const [existingCategory] = await db.query('SELECT id FROM categories WHERE name = ?', [name]);
+    if (existingCategory.length > 0) {
+      return res.status(400).json({ error: 'Category with this name already exists' });
+    }
+    
+    const [result] = await db.query(
+      `INSERT INTO categories (name, description) VALUES (?, ?)`,
+      [name, description || null]
+    );
+    
+    res.status(201).json({ 
+      message: 'Category created successfully', 
+      categoryId: result.insertId 
+    });
+  } catch (error) {
+    console.error('Error creating category:', error);
+    res.status(500).json({ error: 'Failed to create category' });
+  }
+});
 
 
 
