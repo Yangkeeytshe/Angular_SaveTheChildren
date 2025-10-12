@@ -75,7 +75,86 @@ router.get('/events/:id', async (req, res) => {
   }
 });
 
+// Create new event (Save functionality)
+router.post('/events', async (req, res) => {
+  try {
+    const { 
+      name, 
+      description, 
+      date, 
+      time, 
+      location, 
+      category_id, 
+      ticket_price, 
+      goal_amount, 
+      status 
+    } = req.body;
+    
+    // Validation
+    if (!name || !date || !time || !location) {
+      return res.status(400).json({ 
+        error: 'Missing required fields: name, date, time, location' 
+      });
+    }
 
+    // Validate date format
+    const eventDate = new Date(date);
+    if (isNaN(eventDate.getTime())) {
+      return res.status(400).json({ error: 'Invalid date format' });
+    }
+
+    // Validate time format (HH:MM)
+    const timeRegex = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
+    if (!timeRegex.test(time)) {
+      return res.status(400).json({ error: 'Invalid time format. Use HH:MM format' });
+    }
+
+    // Validate ticket price and goal amount
+    if (ticket_price && (isNaN(parseFloat(ticket_price)) || parseFloat(ticket_price) < 0)) {
+      return res.status(400).json({ error: 'Ticket price must be a positive number' });
+    }
+
+    if (goal_amount && (isNaN(parseFloat(goal_amount)) || parseFloat(goal_amount) < 0)) {
+      return res.status(400).json({ error: 'Goal amount must be a positive number' });
+    }
+    
+    const [result] = await db.query(
+      `INSERT INTO events (name, description, date, time, location, category_id, ticket_price, goal_amount, raised_amount, status) 
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+      [
+        name, 
+        description, 
+        formatDateForMySQL(date), 
+        time, 
+        location, 
+        category_id, 
+        ticket_price || 0, 
+        goal_amount || 0, 
+        status || 'active'
+      ]
+    );
+    
+    res.status(201).json({ 
+      message: 'Event created successfully', 
+      eventId: result.insertId,
+      event: {
+        id: result.insertId,
+        name,
+        description,
+        date,
+        time,
+        location,
+        category_id,
+        ticket_price: ticket_price || 0,
+        goal_amount: goal_amount || 0,
+        status: status || 'active'
+      }
+    });
+  } catch (error) {
+    console.error('Error creating event:', error);
+    res.status(500).json({ error: 'Failed to create event' });
+  }
+});
 
 
 
