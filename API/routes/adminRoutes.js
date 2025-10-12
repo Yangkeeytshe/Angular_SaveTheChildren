@@ -330,7 +330,55 @@ router.get('/registrations/:id', async (req, res) => {
   }
 });
 
+// Update registration
+router.put('/registrations/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { user_name, user_email, user_phone, tickets_purchased } = req.body;
+    
+    // Check if registration exists
+    const [existingReg] = await db.query('SELECT id FROM registrations WHERE id = ?', [id]);
+    if (existingReg.length === 0) {
+      return res.status(404).json({ error: 'Registration not found' });
+    }
 
+    // Validation
+    if (!user_name || !user_email || !tickets_purchased) {
+      return res.status(400).json({ 
+        error: 'Missing required fields: user_name, user_email, tickets_purchased' 
+      });
+    }
+
+    if (isNaN(parseInt(tickets_purchased)) || parseInt(tickets_purchased) < 1) {
+      return res.status(400).json({ error: 'Tickets purchased must be a positive number' });
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(user_email)) {
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
+
+    // Validate phone number format (optional field)
+    if (user_phone) {
+      const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+      if (!phoneRegex.test(user_phone.replace(/[\s\-\(\)]/g, ''))) {
+        return res.status(400).json({ error: 'Invalid phone number format' });
+      }
+    }
+    
+    // Update registration
+    await db.query(
+      `UPDATE registrations SET user_name = ?, user_email = ?, user_phone = ?, tickets_purchased = ? WHERE id = ?`,
+      [user_name, user_email, user_phone || null, tickets_purchased, id]
+    );
+    
+    res.json({ message: 'Registration updated successfully' });
+  } catch (error) {
+    console.error('Error updating registration:', error);
+    res.status(500).json({ error: 'Failed to update registration' });
+  }
+});
 
 
 
