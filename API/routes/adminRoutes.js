@@ -451,7 +451,39 @@ router.post('/categories', async (req, res) => {
   }
 });
 
+// Update category
+router.put('/categories/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, description } = req.body;
+    
+    // Check if category exists
+    const [existingCategory] = await db.query('SELECT id FROM categories WHERE id = ?', [id]);
+    if (existingCategory.length === 0) {
+      return res.status(404).json({ error: 'Category not found' });
+    }
 
+    if (!name) {
+      return res.status(400).json({ error: 'Category name is required' });
+    }
+
+    // Check if another category with same name exists
+    const [duplicateCategory] = await db.query('SELECT id FROM categories WHERE name = ? AND id != ?', [name, id]);
+    if (duplicateCategory.length > 0) {
+      return res.status(400).json({ error: 'Category with this name already exists' });
+    }
+    
+    await db.query(
+      `UPDATE categories SET name = ?, description = ? WHERE id = ?`,
+      [name, description, id]
+    );
+    
+    res.json({ message: 'Category updated successfully' });
+  } catch (error) {
+    console.error('Error updating category:', error);
+    res.status(500).json({ error: 'Failed to update category' });
+  }
+});
 
 
 
