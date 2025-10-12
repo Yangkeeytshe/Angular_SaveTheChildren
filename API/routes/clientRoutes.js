@@ -145,6 +145,16 @@ router.get('/search', async (req, res) => {
   }
 });
 
+// Get all categories (for public viewing)
+router.get('/categories', async (req, res) => {
+  try {
+    const [rows] = await db.query('SELECT * FROM categories ORDER BY name ASC');
+    res.json(rows);
+  } catch (error) {
+    console.error('Error fetching categories:', error);
+    res.status(500).json({ error: 'Failed to fetch categories' });
+  }
+});
 
 
 
