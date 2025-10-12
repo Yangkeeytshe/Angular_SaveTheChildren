@@ -380,7 +380,33 @@ router.put('/registrations/:id', async (req, res) => {
   }
 });
 
-
+// Delete registration
+router.delete('/registrations/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // Check if registration exists
+    const [existingReg] = await db.query('SELECT id, user_name, event_id FROM registrations WHERE id = ?', [id]);
+    if (existingReg.length === 0) {
+      return res.status(404).json({ error: 'Registration not found' });
+    }
+    
+    // Delete registration
+    await db.query('DELETE FROM registrations WHERE id = ?', [id]);
+    
+    res.json({ 
+      message: 'Registration deleted successfully',
+      deletedRegistration: {
+        id: parseInt(id),
+        user_name: existingReg[0].user_name,
+        event_id: existingReg[0].event_id
+      }
+    });
+  } catch (error) {
+    console.error('Error deleting registration:', error);
+    res.status(500).json({ error: 'Failed to delete registration' });
+  }
+});
 
 
 
