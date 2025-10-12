@@ -306,7 +306,29 @@ router.get('/registrations', async (req, res) => {
   }
 });
 
-
+// Get single registration for admin
+router.get('/registrations/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const [rows] = await db.query(
+      `SELECT r.*, r.user_phone, e.name as event_name, e.date as event_date, e.location as event_location
+       FROM registrations r 
+       LEFT JOIN events e ON r.event_id = e.id 
+       WHERE r.id = ?`, 
+      [id]
+    );
+    
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Registration not found' });
+    }
+    
+    res.json(rows[0]);
+  } catch (error) {
+    console.error('Error fetching admin registration:', error);
+    res.status(500).json({ error: 'Failed to fetch registration' });
+  }
+});
 
 
 
