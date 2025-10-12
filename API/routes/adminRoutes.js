@@ -234,7 +234,45 @@ router.put('/events/:id', async (req, res) => {
   }
 });
 
-
+// Delete event (with registration check)
+router.delete('/events/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    // Check if event exists
+    const [existingEvent] = await db.query('SELECT id, name FROM events WHERE id = ?', [id]);
+    if (existingEvent.length === 0) {
+      return res.status(404).json({ error: 'Event not found' });
+    }
+    
+    // Check if event has any registrations
+    const [registrations] = await db.query('SELECT COUNT(*) as count FROM registrations WHERE event_id = ?', [id]);
+    const registrationCount = registrations[0].count;
+    
+    if (registrationCount > 0) {
+      return res.status(400).json({ 
+        error: 'Cannot delete event with existing registrations',
+        message: `This event has ${registrationCount} registration(s). Please remove all registrations before deleting the event.`,
+        registrationsCount: registrationCount,
+        eventName: existingEvent[0].name
+      });
+    }
+    
+    // Delete event
+    await db.query('DELETE FROM events WHERE id = ?', [id]);
+    
+    res.json({ 
+      message: 'Event deleted successfully',
+      deletedEvent: {
+        id: parseInt(id),
+        name: existingEvent[0].name
+      }
+    });
+  } catch (error) {
+    console.error('Error deleting event:', error);
+    res.status(500).json({ error: 'Failed to delete event' });
+  }
+});
 
 
 
