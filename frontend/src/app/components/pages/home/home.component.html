@@ -1,33 +1,96 @@
-<div class="hero">
-  <img src="assets/savethechildren2.png" alt="Save The Children">
-  <h1>Protect Children, Change Lives</h1>
-  <p>Join us to support education, health, and safety for children worldwide.</p>
-</div>
+<div class="home-container">
+  <!-- Header Section -->
+  <section class="hero-section">
+      <div class="hero-content">
+        <h1>Welcome to Charity Events</h1>
+        <p class="hero-description">
+          Join us in making a difference! Our mission is to connect communities through meaningful charity events that support various causes and create positive impact in the world.
+        </p>
+        <div class="organization-info">
+          <div class="info-grid">
+            <div class="info-item">
+              <h3>Our Mission</h3>
+              <p>To create positive change through community-driven charity events that support education, healthcare, and social welfare initiatives.</p>
+            </div>
+            <div class="info-item">
+              <h3>What We Do</h3>
+              <p>We organize and promote charity events including fundraisers, awareness campaigns, volunteer drives, and community service projects.</p>
+            </div>
+            <div class="info-item">
+              <h3>Get Involved</h3>
+              <p>Join our community of volunteers, donors, and supporters who are committed to making a meaningful difference in society.</p>
+            </div>
+          </div>
+          <div class="contact-info">
+            <p><strong>Contact Us:</strong> info@charityevents.org | (555) 123-4567</p>
+            <p><strong>Address:</strong> 123 Charity Street, Community City, CC 12345</p>
+          </div>
+        </div>
+      </div>
+    </section>
 
-<section id="upcoming-events">
-  <h2>Available & Upcoming Events</h2>
-  
-  <div *ngIf="loading" class="loading">
-    <i class="fa fa-spinner fa-spin"></i> Loading events...
+  <!-- Filter Section -->
+  <section class="filter-section">
+    <div class="filter-container">
+      <h2>Browse Events</h2>
+      <div class="filter-buttons">
+        <button
+          id="allBtn"
+          class="filter-btn active"
+          (click)="filterEvents('all')">
+          All Events
+        </button>
+        <button
+          id="upcomingBtn"
+          class="filter-btn"
+          (click)="filterEvents('upcoming')">
+          Upcoming
+        </button>
+        <button
+          id="pastBtn"
+          class="filter-btn"
+          (click)="filterEvents('past')">
+          Past Events
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" id="loading" class="loading">
+    <div class="spinner"></div>
+    <p>Loading events...</p>
   </div>
-  
-  <div *ngIf="error" class="error">
+
+  <!-- Error State -->
+  <div *ngIf="error" id="errorMessage" class="error-message">
     {{ error }}
   </div>
-  
-  <div id="eventsContainer" *ngIf="!loading && !error">
-    <div class="event" *ngFor="let event of events" [attr.data-id]="event.id">
-      <img 
-        [src]="getImageUrl(event.image)" 
-        [alt]="event.name" 
-        (click)="goToEvent(event.id)"
-        style="cursor: pointer;">
-      <h2 (click)="goToEvent(event.id)" style="cursor: pointer;">{{ event.name }}</h2>
-      <p><strong>Location:</strong> <span class="location">{{ event.location }}</span></p>
-      <p><strong>Date:</strong> <span class="date">{{ event.date }}</span></p>
-      <p><strong>Time:</strong> <span class="time">{{ event.time }}</span></p>
-      <p><strong>Description:</strong> <span class="description">{{ event.description }}</span></p>
-      <p><strong>Status:</strong> <span class="status-text">{{ event.status }}</span></p>
+
+  <!-- Events List -->
+  <section class="events-section">
+    <div id="eventList" class="events-grid">
+      <div *ngFor="let event of filteredEvents" class="event-card" (click)="viewEventDetails(event.id)">
+        <h3>{{ event.name }}</h3>
+        <div class="event-meta">
+          <span class="event-date">{{ formatDate(event.date) }}</span>
+          <span class="event-location">{{ event.location }}</span>
+          <span class="event-category">{{ event.category || 'General' }}</span>
+        </div>
+        <div class="event-description">
+          {{ event.description || 'Join us for this meaningful charity event.' }}
+        </div>
+        <div class="event-actions">
+          <button class="event-link" (click)="viewEventDetails(event.id); $event.stopPropagation()">
+            View Details →
+          </button>
+        </div>
+      </div>
     </div>
-  </div>
-</section>
+
+    <!-- No Results -->
+    <div *ngIf="!loading && !error && filteredEvents.length === 0" class="no-results">
+      <p>No events found for the selected filter.</p>
+    </div>
+  </section>
+</div>
