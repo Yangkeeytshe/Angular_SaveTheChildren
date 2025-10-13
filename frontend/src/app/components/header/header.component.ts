@@ -10,13 +10,5 @@ import { RouterModule } from '@angular/router';
   styleUrls: ['./header.component.css']
 })
 export class HeaderComponent {
-  
-  onImageError(event: any): void {
-    console.error('❌ Image failed to load!');
-    console.error('Attempted src:', event.target.src);
-  }
 
-  onImageLoad(): void {
-    console.log('✅ Image loaded successfully!');
-  }
 }
