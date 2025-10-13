@@ -1,63 +1,160 @@
-
-<main class="container">
+<main class="main-content">
   <!-- Loading State -->
-  <div *ngIf="loading" class="loading">
+  <div *ngIf="loading" id="loading" class="loading">
+    <div class="spinner"></div>
     <p>Loading event details...</p>
   </div>
 
   <!-- Error State -->
-  <div *ngIf="error && !loading" class="alert">
+  <div *ngIf="error" id="errorMessage" class="error-message">
     {{ error }}
   </div>
 
   <!-- Event Details -->
-  <div *ngIf="event && !loading" id="event-details-container">
-    <!-- Event Image -->
-    <div class="event-image-container">
-      <img [src]="getImageUrl()" [alt]="event.name" class="event-image">
-    </div>
-
-    <h1>{{ event.name }}</h1>
-    
-    <p><strong>Location:</strong> {{ event.location }}</p>
-    <p><strong>Date:</strong> {{ event.date }}</p>
-    <p><strong>Time:</strong> {{ event.time }}</p>
-    <p><strong>Category:</strong> {{ event.category || 'General' }}</p>
-    <p><strong>Status:</strong> <span class="status-badge" [class.active]="event.status === 'active'">{{ event.status }}</span></p>
-    
-    <div class="description-section">
-      <strong>Description:</strong>
-      <p>{{ event.description }}</p>
-    </div>
-
-    <div class="pricing-section">
-      <p><strong>Ticket Price:</strong> <span class="price">${{ getTicketPrice() }}</span></p>
-    </div>
-
-    <div class="progress-section">
-      <h3>Fundraising Progress</h3>
-      <div class="progress-stats">
-        <div class="stat">
-          <span class="label">Goal:</span>
-          <span class="value">${{ getGoalAmount() }}</span>
-        </div>
-        <div class="stat">
-          <span class="label">Raised:</span>
-          <span class="value">${{ getProgressAmount() }}</span>
-        </div>
-        <div class="stat">
-          <span class="label">Progress:</span>
-          <span class="value">{{ getProgressPercentage().toFixed(2) }}%</span>
-        </div>
-      </div>
-      
-      <div class="progress-container">
-        <div class="progress-bar" [style.width.%]="getProgressPercentage()">
-          {{ getProgressPercentage().toFixed(2) }}%
-        </div>
+  <div *ngIf="event && !loading" id="eventDetails" class="event-details">
+    <div class="event-header">
+      <h1>{{ event.name }}</h1>
+      <div class="event-meta">
+        <span class="event-date">{{ formatDate(event.date) }}</span>
+        <span class="event-location">{{ event.location }}</span>
+        <span class="event-category">{{ event.category || 'General' }}</span>
       </div>
     </div>
 
-    <button (click)="goBack()" class="btn-back">← Back to Events</button>
+    <div class="event-content">
+      <div class="event-description">
+        <h2>About This Event</h2>
+        <p>{{ event.description || 'No description available.' }}</p>
+      </div>
+
+      <div class="event-info-grid">
+        <div class="info-card">
+          <h3>Event Details</h3>
+          <div class="info-item">
+            <strong>Date & Time:</strong>
+            <span>{{ formatDateTime(event.date, event.time) }}</span>
+          </div>
+          <div class="info-item">
+            <strong>Location:</strong>
+            <span>{{ event.location }}</span>
+          </div>
+          <div class="info-item">
+            <strong>Category:</strong>
+            <span>{{ event.category || 'General' }}</span>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <h3>Registration</h3>
+          <div class="ticket-info">
+            <div class="ticket-price">{{ getTicketPrice() }}</div>
+            <p>{{ getTicketDescription() }}</p>
+          </div>
+          <button (click)="openRegistrationModal()" class="btn btn-primary btn-large">Register for Event</button>
+        </div>
+
+        <div class="info-card">
+          <h3>Charity Goal</h3>
+          <div class="goal-progress">
+            <div class="goal-info">
+              <span>Goal: ${{ getGoalAmount() }}</span>
+              <span>Raised: ${{ getRaisedAmount() }}</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="getProgressPercentage()"></div>
+            </div>
+            <div class="progress-percentage">
+              <span>{{ getProgressPercentage() }}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Registration Modal -->
+  <div *ngIf="showRegistrationModal" id="registrationModal" class="modal-overlay" (click)="closeRegistrationModal($event)">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Register for Event</h2>
+        <button class="close" (click)="closeRegistrationModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Success Message -->
+        <div *ngIf="registrationSuccess" class="success-message">
+          <p>Registration successful! Thank you for registering.</p>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="registrationError" class="error-message">
+          {{ registrationError }}
+        </div>
+
+        <!-- Registration Form -->
+        <form *ngIf="!registrationSuccess" (ngSubmit)="submitRegistration()" class="registration-form">
+          <div class="form-group">
+            <label for="fullName">Full Name*</label>
+            <input
+              type="text"
+              id="fullName"
+              name="fullName"
+              [(ngModel)]="registrationForm.fullName"
+              required
+              class="form-input"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email Address*</label>
+            <input 
+              type="email" 
+              id="email" 
+              name="email" 
+              [(ngModel)]="registrationForm.email" 
+              required
+              class="form-input"
+            >
+          </div>
+          
+          <div class="form-group">
+            <label for="userPhone">Phone Number*</label>
+            <input 
+              type="tel" 
+              id="userPhone" 
+              name="userPhone" 
+              [(ngModel)]="registrationForm.userPhone" 
+              required
+              class="form-input"
+              placeholder="+1234567890"
+            >
+            <small class="form-note">Include country code (e.g., +1 for US)</small>
+          </div>
+          
+          <div class="form-group">
+            <label for="numberOfTickets">Number of Tickets*</label>
+            <input 
+              type="number" 
+              id="numberOfTickets" 
+              name="numberOfTickets" 
+              [(ngModel)]="registrationForm.numberOfTickets" 
+              min="1" 
+              max="10" 
+              required
+              class="form-input"
+            >
+            <small class="form-note">Maximum 10 tickets per registration</small>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" (click)="closeRegistrationModal()" class="btn-cancel">Cancel</button>
+            <button type="submit" class="btn-submit" [disabled]="isSubmitting">
+              <span *ngIf="!isSubmitting">Complete Registration</span>
+              <span *ngIf="isSubmitting">Processing...</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 </main>
