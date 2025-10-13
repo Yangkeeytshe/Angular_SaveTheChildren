@@ -21,13 +21,13 @@ export interface LoginResponse {
 
 export interface Registration {
   id: number;
-  name: string;
-  email: string;
+  user_name: string;
+  user_email: string;
+  user_phone: string;
   event_id: number;
   event_name: string;
-  ticket_price: number;
-  donation: number;
-  total_amount: number;
+  tickets_purchased: number;
+  registration_date: string;
 }
 
 export interface Event {
@@ -39,8 +39,32 @@ export interface Event {
   description: string;
   status: string;
   image: string;
-  category: string;
+  category_id: number;
+  goal_amount: number;
   ticket_price: number;
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  description?: string;
+}
+
+export interface DashboardStats {
+  totalEvents: number;
+  activeEvents: number;
+  totalRegistrations: number;
+  totalRevenue: number;
+  eventsByStatus: Array<{ status: string; count: number }>;
+  recentRegistrations: Array<{
+    id: number;
+    user_name: string;
+    user_email: string;
+    user_phone: string;
+    event_name: string;
+    tickets_purchased: number;
+    registration_date: string;
+  }>;
 }
 
 @Injectable({
@@ -58,75 +82,83 @@ export class AdminService {
     });
   }
 
-  // Headers for file upload (FormData) - NO Content-Type!
-  private getFileUploadHeaders(): HttpHeaders {
-    const token = localStorage.getItem('adminToken');
-    return new HttpHeaders({
-      'Authorization': `Bearer ${token}`
-      // DO NOT set Content-Type - browser will set it automatically with boundary
-    });
-  }
 
   login(credentials: LoginRequest): Observable<LoginResponse> {
-    console.log('🔐 AdminService: Attempting login');
     return this.http.post<LoginResponse>(`${this.baseUrl}/login`, credentials);
   }
 
   getRegistrations(): Observable<Registration[]> {
-    console.log('📋 AdminService: Fetching registrations');
     return this.http.get<Registration[]>(`${this.baseUrl}/registrations`, {
       headers: this.getHeaders()
     });
   }
 
   getEvents(): Observable<Event[]> {
-    console.log('📅 AdminService: Fetching events');
-    return this.http.get<Event[]>('http://localhost:3000/api/events').pipe(
-      map(events => {
-        console.log('✅ Received events:', events.length);
-        events.forEach(event => {
-          console.log(`📸 Event ${event.id}: ${event.image}`);
-        });
-        return events;
-      })
-    );
+    return this.http.get<Event[]>('http://localhost:3000/api/events');
   }
 
-  createEvent(formData: FormData): Observable<any> {
-    console.log('➕ AdminService: Creating event');
-    console.log('📦 FormData contents:');
-    formData.forEach((value, key) => {
-      if (value instanceof File) {
-        console.log(`  ${key}: [File] ${value.name} (${value.size} bytes)`);
-      } else {
-        console.log(`  ${key}:`, value);
-      }
-    });
-    
-    return this.http.post(`${this.baseUrl}/events`, formData, {
-      headers: this.getFileUploadHeaders()
+  createEvent(eventData: any): Observable<any> {
+    return this.http.post(`${this.baseUrl}/events`, eventData, {
+      headers: this.getHeaders()
     });
   }
 
-  updateEvent(id: number, formData: FormData): Observable<any> {
-    console.log('✏️ AdminService: Updating event', id);
-    console.log('📦 FormData contents:');
-    formData.forEach((value, key) => {
-      if (value instanceof File) {
-        console.log(`  ${key}: [File] ${value.name} (${value.size} bytes)`);
-      } else {
-        console.log(`  ${key}:`, value);
-      }
-    });
-    
-    return this.http.put(`${this.baseUrl}/events/${id}`, formData, {
-      headers: this.getFileUploadHeaders()
+  updateEvent(id: number, eventData: any): Observable<any> {
+    return this.http.put(`${this.baseUrl}/events/${id}`, eventData, {
+      headers: this.getHeaders()
     });
   }
 
   deleteEvent(id: number): Observable<any> {
-    console.log('🗑️ AdminService: Deleting event', id);
     return this.http.delete(`${this.baseUrl}/events/${id}`, {
+      headers: this.getHeaders()
+    });
+  }
+
+  getDashboardStats(): Observable<DashboardStats> {
+    return this.http.get<DashboardStats>(`${this.baseUrl}/dashboard/stats`, {
+      headers: this.getHeaders()
+    });
+  }
+
+  getCategories(): Observable<Category[]> {
+    return this.http.get<Category[]>(`${this.baseUrl}/categories`, {
+      headers: this.getHeaders()
+    });
+  }
+
+  createCategory(category: { name: string; description?: string }): Observable<any> {
+    return this.http.post(`${this.baseUrl}/categories`, category, {
+      headers: this.getHeaders()
+    });
+  }
+
+  updateCategory(id: number, category: { name: string; description?: string }): Observable<any> {
+    return this.http.put(`${this.baseUrl}/categories/${id}`, category, {
+      headers: this.getHeaders()
+    });
+  }
+
+  deleteCategory(id: number): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/categories/${id}`, {
+      headers: this.getHeaders()
+    });
+  }
+
+  getRegistrationById(id: number): Observable<Registration> {
+    return this.http.get<Registration>(`${this.baseUrl}/registrations/${id}`, {
+      headers: this.getHeaders()
+    });
+  }
+
+  updateRegistration(id: number, registration: any): Observable<any> {
+    return this.http.put(`${this.baseUrl}/registrations/${id}`, registration, {
+      headers: this.getHeaders()
+    });
+  }
+
+  deleteRegistration(id: number): Observable<any> {
+    return this.http.delete(`${this.baseUrl}/registrations/${id}`, {
       headers: this.getHeaders()
     });
   }

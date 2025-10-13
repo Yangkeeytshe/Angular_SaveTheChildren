@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
@@ -19,51 +19,66 @@ export interface Event {
 }
 
 export interface RegistrationData {
-  name: string;
-  email: string;
-  event_id: number | null;
-  donation: number;
+  event_id: number;
+  user_name: string;
+  user_email: string;
+  user_phone: string;
+  tickets_purchased: number;
 }
 
 export interface RegistrationResponse {
   message: string;
-  registration_id?: number;
+  registrationId: number;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class EventService {
-  private http = inject(HttpClient);
+  private http: HttpClient;
   private baseUrl = 'http://localhost:3000';
   private apiUrl = `${this.baseUrl}/api/events`;
 
+  constructor(http: HttpClient) {
+    this.http = http;
+  }
+
   getEvents(): Observable<Event[]> {
-    console.log('🌐 EventService: Calling API:', this.apiUrl);
     return this.http.get<Event[]>(this.apiUrl);
   }
 
-  getAllEvents(): Observable<Event[]> {
-    return this.getEvents();
-  }
-
   getEventById(id: number): Observable<Event> {
-    console.log('🔍 EventService: Getting event by ID:', id);
     return this.http.get<Event>(`${this.apiUrl}/${id}`);
   }
 
   registerForEvent(data: RegistrationData): Observable<RegistrationResponse> {
-    console.log('📝 EventService: Registering for event:', data);
-    return this.http.post<RegistrationResponse>(`${this.baseUrl}/api/register`, data);
+    return this.http.post<RegistrationResponse>(`${this.baseUrl}/api/registrations`, data);
   }
 
   getImageUrl(imagePath: string): string {
-    // If imagePath already includes full URL, return as is
     if (imagePath.startsWith('http')) {
       return imagePath;
     }
-    // If imagePath starts with /, remove it to avoid double slashes
     const path = imagePath.startsWith('/') ? imagePath.slice(1) : imagePath;
     return `${this.baseUrl}/${path}`;
+  }
+
+  searchEvents(params: any): Observable<Event[]> {
+    let url = `${this.baseUrl}/api/search`;
+    const queryParams = new URLSearchParams();
+    
+    if (params.date) queryParams.append('date', params.date);
+    if (params.location) queryParams.append('location', params.location);
+    if (params.category) queryParams.append('category', params.category);
+    
+    if (queryParams.toString()) {
+      url += `?${queryParams.toString()}`;
+    }
+    
+    return this.http.get<Event[]>(url);
+  }
+
+  getCategories(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/api/categories`);
   }
 }
