@@ -1,0 +1,87 @@
+
+<section class="search-section">
+      <h1>Search Charity Events</h1>
+      <p class="search-description">Find the perfect charity event for you by filtering by date, location, or category.</p>
+
+      <form (ngSubmit)="onSearch()" class="search-form">
+        <div class="form-group">
+          <label for="eventDate">Date:</label>
+          <input
+            type="date"
+            id="eventDate"
+            name="date"
+            [(ngModel)]="searchForm.date"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="eventLocation">Location:</label>
+          <input
+            type="text"
+            id="eventLocation"
+            name="location"
+            placeholder="Enter city or venue"
+            [(ngModel)]="searchForm.location"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="eventCategory">Category:</label>
+          <select
+            id="eventCategory"
+            name="category"
+            [(ngModel)]="searchForm.category"
+          >
+            <option value="">All Categories</option>
+            <option *ngFor="let category of categories" [value]="category">
+              {{ category }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Search Events</button>
+          <button type="button" (click)="clearFilters()" class="btn btn-secondary">Clear Filters</button>
+        </div>
+      </form>
+    </section>
+
+
+
+<!-- Loading State -->
+  <div *ngIf="loading" id="loading" class="loading">
+    <div class="spinner"></div>
+    <p>Loading events...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error" id="errorMessage" class="error-message">
+    {{ error }}
+  </div>
+
+  <!-- Events List -->
+  <section class="events-section">
+    <div id="eventList" class="events-grid">
+      <div *ngFor="let event of filteredEvents" class="event-card" (click)="viewEventDetails(event.id)">
+        <h3>{{ event.name }}</h3>
+        <div class="event-meta">
+          <span class="event-date">{{ formatDate(event.date) }}</span>
+          <span class="event-location">{{ event.location }}</span>
+          <span class="event-category">{{ event.category || 'General' }}</span>
+        </div>
+        <div class="event-description">
+          {{ event.description || 'Join us for this meaningful charity event.' }}
+        </div>
+        <div class="event-actions">
+          <button class="event-link" (click)="viewEventDetails(event.id); $event.stopPropagation()">
+            View Details →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- No Results -->
+    <div *ngIf="!loading && !error && filteredEvents.length === 0" class="no-results">
+      <p>No events found for the selected filter.</p>
+    </div>
+  </section>
