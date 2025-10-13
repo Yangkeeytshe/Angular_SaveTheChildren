@@ -36,7 +36,7 @@ export interface RegistrationResponse {
 })
 export class EventService {
   private http: HttpClient;
-  private baseUrl = 'http://localhost:3000';
+  private baseUrl = 'https://24118929.it.scu.edu.au';
   private apiUrl = `${this.baseUrl}/api/events`;
 
   constructor(http: HttpClient) {
@@ -66,15 +66,15 @@ export class EventService {
   searchEvents(params: any): Observable<Event[]> {
     let url = `${this.baseUrl}/api/search`;
     const queryParams = new URLSearchParams();
-    
+
     if (params.date) queryParams.append('date', params.date);
     if (params.location) queryParams.append('location', params.location);
     if (params.category) queryParams.append('category', params.category);
-    
+
     if (queryParams.toString()) {
       url += `?${queryParams.toString()}`;
     }
-    
+
     return this.http.get<Event[]>(url);
   }
 

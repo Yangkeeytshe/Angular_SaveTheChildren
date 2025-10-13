@@ -72,7 +72,7 @@ export interface DashboardStats {
 })
 export class AdminService {
   private http = inject(HttpClient);
-  private baseUrl = 'http://localhost:3000/api/admin';
+  private baseUrl = 'https://24118929.it.scu.edu.au//api/admin';
 
   // Regular headers for JSON requests
   private getHeaders(): HttpHeaders {
@@ -94,7 +94,7 @@ export class AdminService {
   }
 
   getEvents(): Observable<Event[]> {
-    return this.http.get<Event[]>('http://localhost:3000/api/events');
+    return this.http.get<Event[]>('https://24118929.it.scu.edu.au/api/events');
   }
 
   createEvent(eventData: any): Observable<any> {
