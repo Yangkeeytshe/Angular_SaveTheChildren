@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const db = require('../event_db');
 
-// Helper function to format date for MySQL
 function formatDateForMySQL(date) {
   if (!date) return new Date().toISOString().slice(0, 19).replace('T', ' ');
   if (typeof date === 'string') {
@@ -11,9 +10,7 @@ function formatDateForMySQL(date) {
   return date.toISOString().slice(0, 19).replace('T', ' ');
 }
 
-// ===== ADMIN EVENT MANAGEMENT =====
 
-// Get all events for admin (including suspended ones)
 router.get('/events', async (req, res) => {
   try {
     const { status, category, location } = req.query;
@@ -274,7 +271,6 @@ router.delete('/events/:id', async (req, res) => {
   }
 });
 
-// ===== ADMIN REGISTRATION MANAGEMENT =====
 
 // Get all registrations for admin
 router.get('/registrations', async (req, res) => {
@@ -408,7 +404,6 @@ router.delete('/registrations/:id', async (req, res) => {
   }
 });
 
-// ===== ADMIN CATEGORY MANAGEMENT =====
 
 // Get all categories for admin
 router.get('/categories', async (req, res) => {
@@ -525,7 +520,6 @@ router.delete('/categories/:id', async (req, res) => {
   }
 });
 
-// ===== ADMIN DASHBOARD STATISTICS =====
 
 // Get admin dashboard statistics
 router.get('/dashboard/stats', async (req, res) => {

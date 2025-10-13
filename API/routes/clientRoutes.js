@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const db = require('../event_db');
 
-// Helper function to format date for MySQL
 function formatDateForMySQL(date) {
   if (!date) return new Date().toISOString().slice(0, 19).replace('T', ' ');
   if (typeof date === 'string') {
@@ -16,9 +15,7 @@ router.get('/', (req, res) => {
   res.json({ message: 'Client API is working!' });
 });
 
-// ===== CLIENT-SIDE EVENT ENDPOINTS =====
 
-// Get all events with optional filtering (for public viewing)
 router.get('/events', async (req, res) => {
   try {
     const { date, location, category, status } = req.query;
@@ -156,7 +153,6 @@ router.get('/categories', async (req, res) => {
   }
 });
 
-// ===== CLIENT-SIDE REGISTRATION ENDPOINTS =====
 
 // Create new registration (for public registration)
 router.post('/registrations', async (req, res) => {
@@ -206,6 +202,14 @@ router.post('/registrations', async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating registration:', error);
+    
+    // Handle duplicate entry error
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ 
+        error: 'You have already registered for this event. Each user can only register once per event.' 
+      });
+    }
+    
     res.status(500).json({ error: 'Failed to create registration' });
   }
 });
