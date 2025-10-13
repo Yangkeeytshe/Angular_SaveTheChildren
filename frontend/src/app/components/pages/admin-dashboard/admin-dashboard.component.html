@@ -1,18 +1,21 @@
 <div class="dashboard-container">
   <!-- Header -->
   <div class="dashboard-header">
-    <h1>🎉 Welcome, {{ adminName }}!</h1>
+    <h1>Welcome, {{ adminName }}!</h1>
     <p>Admin Dashboard</p>
-    <button (click)="logout()" class="btn-logout">
-      <i class="fa fa-sign-out"></i> Logout
-    </button>
   </div>
 <div class="actions">
+    <button (click)="showDashboardView()" class="btn-primary">
+      <i class="fa fa-dashboard"></i> Dashboard
+    </button>
     <button (click)="viewRegistrations()" class="btn-primary">
       <i class="fa fa-users"></i> View Registrations
     </button>
     <button (click)="viewEvents()" class="btn-primary">
       <i class="fa fa-calendar"></i> View Events
+    </button>
+    <button (click)="viewCategories()" class="btn-primary">
+      <i class="fa fa-tags"></i> Manage Categories
     </button>
     <button (click)="showCreateForm()" class="btn-success">
       <i class="fa fa-plus"></i> Create Event
@@ -23,10 +26,77 @@
     <i class="fa fa-spinner fa-spin"></i> Loading...
   </div>
 
-  <!-- ✅ FIXED: Registrations Table -->
+  <!-- Dashboard Overview -->
+  <div *ngIf="showDashboard && !loading" class="data-section">
+        <h2>Dashboard Overview</h2>
+
+    <div *ngIf="!dashboardStats" class="no-data">
+      <p>Dashboard statistics are loading or unavailable. Please try refreshing the page.</p>
+    </div>
+
+    <div *ngIf="dashboardStats" class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">
+          <i class="fa fa-calendar"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ dashboardStats.totalEvents }}</h3>
+          <p>Total Events</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">
+          <i class="fa fa-calendar-check-o"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ dashboardStats.activeEvents }}</h3>
+          <p>Active Events</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">
+          <i class="fa fa-users"></i>
+        </div>
+        <div class="stat-content">
+          <h3>{{ dashboardStats.totalRegistrations }}</h3>
+          <p>Total Registrations</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon">
+          <i class="fa fa-dollar"></i>
+        </div>
+        <div class="stat-content">
+          <h3>${{ dashboardStats.totalRevenue | number:'1.2-2' }}</h3>
+          <p>Total Revenue</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Registrations -->
+    <div *ngIf="dashboardStats && dashboardStats.recentRegistrations && dashboardStats.recentRegistrations.length > 0" class="recent-section">
+      <h3><i class="fa fa-clock-o"></i> Recent Registrations</h3>
+      <div class="recent-list">
+        <div *ngFor="let reg of dashboardStats.recentRegistrations" class="recent-item">
+          <div class="recent-info">
+            <strong>{{ reg.user_name }}</strong> registered for <strong>{{ reg.event_name }}</strong>
+            <span class="recent-date">{{ reg.registration_date | date:'short' }}</span>
+          </div>
+          <div class="recent-details">
+            {{ reg.tickets_purchased }} ticket(s)
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Registrations Table -->
   <div *ngIf="showRegistrations && !loading" class="data-section">
-    <h2><i class="fa fa-users"></i> All Registrations ({{ registrations.length }})</h2>
-    
+        <h2>All Registrations ({{ registrations.length }})</h2>
+
     <div *ngIf="registrations.length === 0" class="no-data">
       No registrations found
     </div>
@@ -38,22 +108,27 @@
             <th>ID</th>
             <th>Name</th>
             <th>Email</th>
+            <th>Phone</th>
             <th>Event</th>
-            <th>Ticket Price</th>
-            <th>Donation</th>
-            <th>Total</th>
+            <th>Tickets</th>
             <th>Date</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let reg of registrations">
             <td>{{ reg.id }}</td>
-            <td>{{ reg.name }}</td>
-            <td>{{ reg.email }}</td>
+            <td>{{ reg.user_name }}</td>
+            <td>{{ reg.user_email }}</td>
+            <td>{{ reg.user_phone || 'N/A' }}</td>
             <td>{{ reg.event_name }}</td>
-            <td>${{ reg.ticket_price }}</td>
-            <td>${{ reg.donation }}</td>
-            <td><strong>${{ reg.total_amount }}</strong></td>
+            <td>{{ reg.tickets_purchased }}</td>
+            <td>{{ reg.registration_date | date:'short' }}</td>
+            <td>
+              <button (click)="deleteRegistration(reg.id)" class="btn-delete">
+                <i class="fa fa-trash"></i> Delete
+              </button>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -62,32 +137,36 @@
 
   <!-- Events Table -->
   <div *ngIf="showEvents && !loading" class="data-section">
-    <h2><i class="fa fa-calendar"></i> All Events ({{ events.length }})</h2>
-    
+        <h2>All Events ({{ events.length }})</h2>
+
     <div *ngIf="events.length === 0" class="no-data">
       No events found
     </div>
 
     <div *ngIf="events.length > 0" class="table-container">
       <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Event Name</th>
-            <th>Location</th>
-            <th>Date</th>
-            <th>Ticket Price</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Event Name</th>
+                <th>Location</th>
+                <th>Date</th>
+                <th>Ticket Price</th>
+                <th>Category</th>
+                <th>Goal Amount</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
         <tbody>
           <tr *ngFor="let event of events">
             <td>{{ event.id }}</td>
             <td>{{ event.name }}</td>
             <td>{{ event.location }}</td>
             <td>{{ event.date | date:'mediumDate' }}</td>
-            <td>${{ event.ticket_price.toFixed(2) }}</td>
+            <td>${{ event.ticket_price }}</td>
+            <td>{{ event.category_id || 'No Category' }}</td>
+            <td>${{ event.goal_amount || 0 }}</td>
             <td>
               <span class="badge" [ngClass]="event.status">
                 {{ event.status }}
@@ -107,20 +186,99 @@
     </div>
   </div>
 
+  <!-- Categories Management -->
+  <div *ngIf="showCategories && !loading" class="data-section">
+        <h2>Manage Categories ({{ categories.length }})</h2>
+
+    <div class="category-actions">
+      <button (click)="showCreateCategoryForm()" class="btn-success">
+        <i class="fa fa-plus"></i> Create Category
+      </button>
+    </div>
+
+    <div *ngIf="categories.length === 0" class="no-data">
+      No categories found
+    </div>
+
+    <div *ngIf="categories.length > 0" class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Description</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let category of categories">
+            <td>{{ category.id }}</td>
+            <td>{{ category.name }}</td>
+            <td>{{ category.description || 'No description' }}</td>
+            <td>
+              <button (click)="showEditCategoryForm(category)" class="btn-edit">
+                <i class="fa fa-edit"></i> Edit
+              </button>
+              <button (click)="deleteCategory(category.id)" class="btn-delete">
+                <i class="fa fa-trash"></i> Delete
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Category Form (Create/Edit) -->
+  <div *ngIf="showCategoryForm" class="data-section">
+        <h2>{{ isCategoryEditMode ? 'Edit Category' : 'Create New Category' }}</h2>
+
+    <form class="category-form" (ngSubmit)="saveCategory()">
+      <div class="form-group">
+        <label for="categoryName">Category Name *</label>
+        <input
+          type="text"
+          id="categoryName"
+          [(ngModel)]="categoryForm.name"
+          name="categoryName"
+          required
+          placeholder="Enter category name"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="categoryDescription">Description</label>
+        <textarea
+          id="categoryDescription"
+          [(ngModel)]="categoryForm.description"
+          name="categoryDescription"
+          rows="3"
+          placeholder="Enter category description (optional)"
+        ></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-success">
+          <i class="fa fa-save"></i> {{ isCategoryEditMode ? 'Update Category' : 'Create Category' }}
+        </button>
+        <button type="button" (click)="cancelCategoryEdit()" class="btn-secondary">
+          <i class="fa fa-times"></i> Cancel
+        </button>
+      </div>
+    </form>
+  </div>
+
   <!-- Event Form (Create/Edit) -->
   <div *ngIf="showEventForm" class="data-section">
-    <h2>
-      <i class="fa" [ngClass]="isEditMode ? 'fa-edit' : 'fa-plus'"></i>
-      {{ isEditMode ? 'Edit Event' : 'Create New Event' }}
-    </h2>
-    
+        <h2>{{ isEditMode ? 'Edit Event' : 'Create New Event' }}</h2>
+
     <form class="event-form" (ngSubmit)="saveEvent()">
       <div class="form-group">
         <label for="name">Event Name *</label>
-        <input 
-          type="text" 
-          id="name" 
-          [(ngModel)]="eventForm.name" 
+        <input
+          type="text"
+          id="name"
+          [(ngModel)]="eventForm.name"
           name="name"
           required
           placeholder="Enter event name"
@@ -129,10 +287,10 @@
 
       <div class="form-group">
         <label for="location">Location *</label>
-        <input 
-          type="text" 
-          id="location" 
-          [(ngModel)]="eventForm.location" 
+        <input
+          type="text"
+          id="location"
+          [(ngModel)]="eventForm.location"
           name="location"
           required
           placeholder="Enter location"
@@ -142,10 +300,10 @@
       <div class="form-row">
         <div class="form-group">
           <label for="date">Date *</label>
-          <input 
-            type="date" 
-            id="date" 
-            [(ngModel)]="eventForm.date" 
+          <input
+            type="date"
+            id="date"
+            [(ngModel)]="eventForm.date"
             name="date"
             required
           >
@@ -153,22 +311,24 @@
 
         <div class="form-group">
           <label for="time">Time</label>
-          <input 
-            type="time" 
-            id="time" 
-            [(ngModel)]="eventForm.time" 
+          <input
+            type="time"
+            id="time"
+            [(ngModel)]="eventForm.time"
             name="time"
             placeholder="HH:MM"
+            value="00:00"
           >
+          <small class="form-note">Leave as 00:00 for all-day events</small>
         </div>
       </div>
 
       <div class="form-group">
         <label for="ticket_price">Ticket Price *</label>
-        <input 
-          type="number" 
-          id="ticket_price" 
-          [(ngModel)]="eventForm.ticket_price" 
+        <input
+          type="number"
+          id="ticket_price"
+          [(ngModel)]="eventForm.ticket_price"
           name="ticket_price"
           min="0"
           step="0.01"
@@ -178,26 +338,57 @@
       </div>
 
       <div class="form-group">
+        <label for="category_id">Category</label>
+        <select
+          id="category_id"
+          [(ngModel)]="eventForm.category_id"
+          name="category_id"
+        >
+          <option value="">Select a category</option>
+          <option *ngFor="let category of categories" [value]="category.id">
+            {{ category.name }}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="goal_amount">Goal Amount</label>
+        <input
+          type="number"
+          id="goal_amount"
+          [(ngModel)]="eventForm.goal_amount"
+          name="goal_amount"
+          min="0"
+          step="0.01"
+          placeholder="0.00"
+        >
+        <small class="form-note">Fundraising goal for this event (optional)</small>
+      </div>
+
+      <div class="form-group">
+        <label for="status">Status</label>
+        <select
+          id="status"
+          [(ngModel)]="eventForm.status"
+          name="status"
+        >
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+          <option value="suspended">Suspended</option>
+        </select>
+      </div>
+
+      <div class="form-group">
         <label for="description">Description</label>
-        <textarea 
-          id="description" 
-          [(ngModel)]="eventForm.description" 
+        <textarea
+          id="description"
+          [(ngModel)]="eventForm.description"
           name="description"
           rows="4"
           placeholder="Enter event description"
         ></textarea>
       </div>
 
-      <div class="form-group">
-        <label for="image">Event Image</label>
-        <input 
-          type="file" 
-          id="image" 
-          (change)="onFileSelected($event)"
-          accept="image/*"
-        >
-        <small>Leave empty to keep existing image (for edit) or use default (for new)</small>
-      </div>
 
       <div class="form-actions">
         <button type="submit" class="btn-success">
